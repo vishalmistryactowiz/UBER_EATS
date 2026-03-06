@@ -6,7 +6,7 @@ import sys
 TABLE_NAME = "uber"
 BATCH_SIZE = 500
 def main(start=None, end=None):
-    file_path = r"C:\Users\vishal.mistry\Desktop\PDP\PDP"
+    file_path = r"C:\Users\vishal.mistry\Downloads\Uber_eatsPDP\PDP"
     create_table(TABLE_NAME)
     batch        = []
     total_parsed = 0
