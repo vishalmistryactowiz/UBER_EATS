@@ -1,77 +1,96 @@
 import json
+import os
+import gzip
 
-def read_data(file):
-    with open(file ,"r") as f:
-        data = json.load(f)
-    return data
+def read_data(folder: str, start: int = None, end: int = None):
+    all_files = os.listdir(folder)
+    files = all_files[start:end]
+    for filename in files:
+        full_path = os.path.join(folder, filename)
+        try:
+            if filename.endswith(".gz"):
+                with gzip.open(full_path, "rt", encoding="utf-8") as file:
+                    content = file.read()
+            yield json.loads(content)
+
+        except json.JSONDecodeError as e:
+            print(f"Skipping invalid JSON: {filename} | Error: {e}")
+
 
 def parser(data):
-    result={}
-    base  = data.get("data",{})
-    result["Name"] =base.get("title")
+    result = {}
+    base = data.get("data", {})
+    result["Name"] = base.get("title")
     result["U_id"] = base.get("uuid")
-    result["city_slug"]=base.get("citySlug")
+    result["city_slug"] = base.get("citySlug")
+    location = base.get("location", {}) or {}
     result["Address"] = {
-        "address" : base.get("location",{}).get("address"),
-        "streetAddress" : base.get("location").get("streetAddress"),
-        "city" : base.get("location").get("city"),
-        'country' : base.get("location").get("country"),
-        'postalcode' : base.get("location").get("postalCode"),
-        'region' : base.get("location").get("region"),
+        "address": location.get("address"),
+        "streetAddress": location.get("streetAddress"),
+        "city": location.get("city"),
+        "country":location.get("country"),
+        "postalcode":location.get("postalCode"),
+        "region": location.get("region"),
     }
 
-    # category list and link
+    # categories and links
     result["category"] = base.get("cuisineList")
-    link_list=[]
-    links = base.get("categoryLinks")
-    for link in links:
+    link_list = []
+    for link in base.get("categoryLinks", []) or []:
         li = link.get("link")
-        link_list.append(li)
+        if li:
+            link_list.append(li)
     result["category_links"] = link_list
 
-    #time and days
+    # opening hours
     day_time = []
-    days = base.get("meta",{}).get("sectionHoursInfo",[])
-    for day in days:
-        days = day.get("dayRange")
-        tim = day.get("sectionHours",[])
+    days_data = base.get("meta", {}).get("sectionHoursInfo", []) or []
+    for day in days_data:
+        day_range = day.get("dayRange")
+        tim = day.get("sectionHours", []) or []
         if not tim:
+            day_time.append({"days": day_range, "starttime": None, "endtime": None})
             continue
+
         for i in tim:
-            starttime =i.get("startTime")
-            endtime =  i.get("endTime")
-        ti_dict={
-            "days" : days,
-            "starttime":f"{float(starttime/60)}0",
-            "endtime" :float(endtime/60),
-        }
-        day_time.append(ti_dict)
+            starttime = i.get("startTime")
+            endtime   = i.get("endTime")
+            day_time.append({
+                "days":      day_range,
+                "starttime": float(starttime / 60) if starttime is not None else None,
+                "endtime":   float(endtime / 60)   if endtime   is not None else None,
+            })
+
     result["Timing"] = day_time
-    # category and items
-    catagory_list =[]
-    category_path = base.get("catalogSectionsMap", {})
-    for cat in category_path.get('0ad5db85-c10f-5ad6-897c-f8ef6bd5cc78', []):
-        category = cat.get('payload', {}).get('standardItemsPayload', {})
-        catagorys = {}
-        catagorys["category"] = category.get('title', {}).get('text', {})
-        catagorys['items'] = []
 
-        item_path = category.get('catalogItems', [])
-        for item in item_path:
-            items = {}
-            items['id'] = item.get('uuid')
-            items['title'] = item.get('title')
-            items['item_description'] = item.get('itemDescription')
-            items['price'] = item.get('priceTagline', {}).get('text')
-            items['item_image'] = item.get('imageUrl') or None
+    # menu categories and items
+    catagory_list = []
+    category_path = base.get("catalogSectionsMap", {}) or {}
+    for  section_items in category_path.items():
+        if not isinstance(section_items, list):
+            continue
+        for cat in section_items:
+            payload  = cat.get("payload", {}) or {}
+            category = payload.get("standardItemsPayload", {}) or {}
 
-            catagorys['items'].append(items)
-        catagory_list.append(catagorys)   
+            title_obj = category.get("title", {}) or {}
+            cat_name  = title_obj.get("text")
+            if not cat_name:
+                continue
+
+            cat_dict = {"category": cat_name, "items": []}
+
+            for item in category.get("catalogItems", []) or []:
+                price_obj = item.get("priceTagline", {}) or {}
+                cat_dict["items"].append({
+                    "id":item.get("uuid"),
+                    "title":item.get("title"),
+                    "item_description": item.get("itemDescription"),
+                    "price":price_obj.get("text"),
+                    "item_image":item.get("imageUrl") or None,
+                })
+
+            catagory_list.append(cat_dict)
+
     result["Menu"] = catagory_list
-
     return result
-
-# def wr(data):
-#     with open ("Jj.json","w") as f:
-#         json.dump(data,f,indent=4)
-

@@ -1,0 +1,16 @@
+start python main.py 1 8667
+start python main.py 8667 17333
+start python main.py 17333 25999
+start python main.py 25999 34665
+start python main.py 34665 43331
+start python main.py 43331 51997
+start python main.py 51997 60663
+start python main.py 60663 69329
+start python main.py 69329 77995
+start python main.py 77995 86661
+start python main.py 86661 95327
+start python main.py 95327 103993
+start python main.py 103993 112659
+start python main.py 112659 121325
+start python main.py 121325 129991
+start python main.py 129991 138657
