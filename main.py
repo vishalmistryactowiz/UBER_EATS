@@ -3,7 +3,7 @@ from abstract import read_data, parser
 import time
 import sys
 
-TABLE_NAME = "uber"
+TABLE_NAME = "restaurant"
 BATCH_SIZE = 500
 def main(start=None, end=None):
     file_path = r"C:\Users\vishal.mistry\Downloads\Uber_eatsPDP\PDP"

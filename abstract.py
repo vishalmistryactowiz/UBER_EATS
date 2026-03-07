@@ -16,32 +16,23 @@ def read_data(folder: str, start: int = None, end: int = None):
         except json.JSONDecodeError as e:
             print(f"Skipping invalid JSON: {filename} | Error: {e}")
 
-
 def parser(data):
     result = {}
     base = data.get("data", {})
-    result["Name"] = base.get("title")
-    result["U_id"] = base.get("uuid")
+    result["restaurant_name"] = base.get("title")
+    result["restaurant_id"] = base.get("uuid")
     result["city_slug"] = base.get("citySlug")
     location = base.get("location", {}) or {}
-    result["Address"] = {
-        "address": location.get("address"),
-        "streetAddress": location.get("streetAddress"),
-        "city": location.get("city"),
-        "country":location.get("country"),
-        "postalcode":location.get("postalCode"),
-        "region": location.get("region"),
-    }
-
+    result["Address"] =location.get("address")
+    result["streetAddress"]= location.get("streetAddress")
+    result["city"]= location.get("city")
+    result["country"]=location.get("country")
+    result["postalcode"]= location.get("postalCode")
+    result["region"]= location.get("region")
+    
     # categories and links
     result["category"] = base.get("cuisineList")
-    link_list = []
-    for link in base.get("categoryLinks", []) or []:
-        li = link.get("link")
-        if li:
-            link_list.append(li)
-    result["category_links"] = link_list
-
+    
     # opening hours
     day_time = []
     days_data = base.get("meta", {}).get("sectionHoursInfo", []) or []
@@ -66,31 +57,24 @@ def parser(data):
     # menu categories and items
     catagory_list = []
     category_path = base.get("catalogSectionsMap", {}) or {}
-    for  section_items in category_path.items():
+    for section_key, section_items in category_path.items():        # ← loop all keys
         if not isinstance(section_items, list):
             continue
-        for cat in section_items:
-            payload  = cat.get("payload", {}) or {}
-            category = payload.get("standardItemsPayload", {}) or {}
+        for section_items in section_items:
+            cat_path = section_items.get('payload', {}).get('standardItemsPayload', {}).get('title', {})
+            cat_dict = {}
+            cat_dict['category'] = cat_path.get('text', {})
+            cat_dict['items'] = []
 
-            title_obj = category.get("title", {}) or {}
-            cat_name  = title_obj.get("text")
-            if not cat_name:
-                continue
-
-            cat_dict = {"category": cat_name, "items": []}
-
-            for item in category.get("catalogItems", []) or []:
-                price_obj = item.get("priceTagline", {}) or {}
-                cat_dict["items"].append({
-                    "id":item.get("uuid"),
-                    "title":item.get("title"),
-                    "item_description": item.get("itemDescription"),
-                    "price":price_obj.get("text"),
-                    "item_image":item.get("imageUrl") or None,
-                })
-
+            itme_path = section_items.get('payload', {}).get('standardItemsPayload', {}).get('catalogItems', [])
+            for item in itme_path:
+                items = {}
+                items['id'] = item.get('uuid', {})
+                items['title'] = item.get('title', {})
+                items['item_description'] = item.get('itemDescription', {})
+                items['price']= item.get('priceTagline', {}).get('text', {})
+                items['item_image']= item.get('imageUrl', {}) or None
+                cat_dict['items'].append(items)
             catagory_list.append(cat_dict)
-
-    result["Menu"] = catagory_list
+    result["Menu"] = json.dumps(catagory_list)
     return result

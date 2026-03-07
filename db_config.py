@@ -13,12 +13,16 @@ def make_connection():
 def create_table(table_name):
     q = f"""
     CREATE TABLE IF NOT EXISTS {table_name} (
-        U_id VARCHAR(150) PRIMARY KEY,
-        Name VARCHAR(255),
+        restaurant_id VARCHAR(150) PRIMARY KEY,
+        restaurant_name VARCHAR(255),
         city_slug VARCHAR(100),
-        Address LONGTEXT,
+        Address VARCHAR(100),
+        streetAddress VARCHAR(50),
+        city VARCHAR(30),
+        country VARCHAR(30),
+        postalcode VARCHAR(10),
+        region VARCHAR(10),
         category LONGTEXT,
-        category_links LONGTEXT,
         Timing LONGTEXT,
         Menu LONGTEXT
     )
@@ -34,10 +38,9 @@ def insert_batch_into_db(table_name, rows):
     if not rows:
         print("No data to insert.")
         return
-
     cleaned_rows = []
     for data in rows:
-        if not data.get("U_id"):
+        if not data.get("restaurant_id"):
             continue
         clean_data = {}
         for key, value in data.items():
